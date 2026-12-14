@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Streams Lab</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 4px 0; }
+    button { padding: 8px 16px; margin-top: 8px; cursor: pointer; }
+    video, audio { width: 100%; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Streams Lab</h1>
+
+  <section>
+    <h2>Медиа-плеер</h2>
+    <ul id="mediaList"></ul>
+    <div id="playerContainer"></div>
+  </section>
+
+  <section>
+    <h2>Архиватор</h2>
+    <form id="archiveForm" method="GET" action="/api/archive">
+      <ul id="filesList"></ul>
+      <button type="submit">Скачать ZIP</button>
+    </form>
+  </section>
+
+  <script>
+    const fmtSize = (b) => b > 1048576 ? (b/1048576).toFixed(2) + ' МБ' : (b/1024).toFixed(1) + ' КБ';
+
+    async function loadMedia() {
+      const files = await (await fetch('/api/media')).json();
+      const ul = document.getElementById('mediaList');
+      files.forEach(f => {
+        const li = document.createElement('li');
+        const btn = document.createElement('button');
+        btn.textContent = f.name;
+        btn.onclick = () => {
+          const ext = f.name.split('.').pop().toLowerCase();
+          const tag = ['mp3','ogg','m4a'].includes(ext) ? 'audio' : 'video';
+          const el = document.createElement(tag);
+          el.controls = true;
+          el.src = `/api/stream/${encodeURIComponent(f.name)}`;
+          const cont = document.getElementById('playerContainer');
+          cont.innerHTML = '';
+          cont.appendChild(el);
+        };
+        li.appendChild(btn);
+        ul.appendChild(li);
+      });
+    }
+
+    async function loadFiles() {
+      const files = await (await fetch('/api/files')).json();
+      const ul = document.getElementById('filesList');
+      files.forEach(f => {
+        const li = document.createElement('li');
+        li.innerHTML = `<label>
+          <input type="checkbox" name="files" value="${f.name}">
+          ${f.name} — ${fmtSize(f.size)}
+        </label>`;
+        ul.appendChild(li);
+      });
+    }
+
+    loadMedia();
+    loadFiles();
+  </script>
+</body>
+</html>
